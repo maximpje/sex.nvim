@@ -1,5 +1,43 @@
 local Animation = {}
 
+function round(x)
+    return x > 0 and math.floor(x + 0.5) or math.ceil(x - 0.5)
+end
+
+local function swastika(x, y)
+    -- points in a swastika
+    local points = {{-1, 1}, {-1, 0}, {1, 0}, {1, -1}, {-1, -1}, {0, -1}, {0, 1}, {1, 1}}
+
+    -- scale points
+    -- scale constant
+    local c = 5
+
+
+    for i, point in ipairs(points) do
+        points[i] = point * c
+    end
+
+    -- move points such that the swastika is in the positive quadrant
+
+    for i, point in ipairs(points) do
+        points[i] = point + 10
+    end
+
+    for i = 1, 7 do
+        local p1 = points[i]
+        local p2 = points[i+1]
+
+        local m = (p1[1] + p2[1]) / (p2[2] + p2[2])
+        local b = p1[2] - (m*p1[1])
+
+        if y == round(m*x + b) then
+            return true
+        end
+    end
+
+    return false
+end
+
 -- in unicode 8 bits represent the braille characters which are 8 dots
 -- this function takes advantage of that to generate the unicode character
 local function get_symbol(d1, d2, d3, d4, d5, d6, d7, d8)
@@ -19,7 +57,7 @@ end
 -- this is a function to test the thingy
 local function condition(x, y, t)
     -- print(x .. " " .. y)
-    if x*x + y*y < (t*t)/8 then
+    if swastika(x,y) then
         return 1
     else
         return 0
