@@ -4,52 +4,71 @@ function round(x)
     return x > 0 and math.floor(x + 0.5) or math.ceil(x - 0.5)
 end
 
-local function swastika(x, y)
+
+local function swastika(x, y, t)
+
     -- points in a swastika
     local points = {{-1, 1}, {-1, 0}, {1, 0}, {1, -1}, {-1, -1}, {0, -1}, {0, 1}, {1, 1}}
 
     -- scale points
     -- scale constant
-    local c = 5
-
-
-    for i, point in ipairs(points) do
-        points[i] = point * c
-    end
-
-    -- move points such that the swastika is in the positive quadrant
+    local c = 20
 
     for i, point in ipairs(points) do
-        points[i] = point + 10
+        points[i][1] = points[i][1] * c
+        points[i][2] = points[i][2] * c
     end
 
-    for i = 1, 7 do
+    for i, point in ipairs(points) do
+        local ox, oy = points[i][1], points[i][2]
+        points[i][1] = ox * math.cos(t) - oy * math.sin(t)
+        points[i][2] = ox * math.sin(t) + oy * math.cos(t)
+    end
+
+    local point_bool = false
+
+    local eps = 1
+
+    for i = 1, 7, 1 do
+        if i==4 then
+            goto continue
+        end
+
         local p1 = points[i]
         local p2 = points[i+1]
 
-        local m = (p1[1] + p2[1]) / (p2[2] + p2[2])
-        local b = p1[2] - (m*p1[1])
-
-        if y == round(m*x + b) then
+        if x == p1[1] and y == p1[2] then
             return true
         end
+
+        local cross = (x - p1[1]) * (p2[2] - p1[2]) - (y - p1[2]) * (p2[1] - p1[1])
+        if math.abs(cross) > 40 then
+            goto continue
+        end
+
+        if (math.min(p1[1], p2[1]) - eps <= x and x <= math.max(p1[1], p2[1]) + eps)
+           and (math.min(p1[2], p2[2]) - eps <= y and y <= math.max(p1[2], p2[2]) + eps) then
+            return true
+        end
+
+        ::continue::
     end
 
-    return false
+    return point_bool
 end
 
 -- in unicode 8 bits represent the braille characters which are 8 dots
 -- this function takes advantage of that to generate the unicode character
 local function get_symbol(d1, d2, d3, d4, d5, d6, d7, d8)
     local bits =
-        (d1 ~= 0 and 1 or 0) +
-        (d2 ~= 0 and 2 or 0) +
-        (d3 ~= 0 and 4 or 0) +
-        (d4 ~= 0 and 8 or 0) +
-        (d5 ~= 0 and 16 or 0) +
-        (d6 ~= 0 and 32 or 0) +
-        (d7 ~= 0 and 64 or 0) +
-        (d8 ~= 0 and 128 or 0)
+    (d1 ~= 0 and 1 or 0) +
+    (d2 ~= 0 and 2 or 0) +
+    (d3 ~= 0 and 4 or 0) +
+    (d4 ~= 0 and 8 or 0) +
+    (d5 ~= 0 and 16 or 0) +
+    (d6 ~= 0 and 32 or 0) +
+    (d7 ~= 0 and 64 or 0) +
+    (d8 ~= 0 and 128 or 0)
 
     return vim.fn.nr2char(0x2800 + bits)
 end
@@ -57,7 +76,7 @@ end
 -- this is a function to test the thingy
 local function condition(x, y, t)
     -- print(x .. " " .. y)
-    if swastika(x,y) then
+    if swastika(x,y,(-t%360)/100) then
         return 1
     else
         return 0
@@ -140,37 +159,35 @@ local function animation_loop(buf, width, height, t)
     -- draw animation
     vim.api.nvim_buf_set_lines(buf, 0, -1, false, create_frame(width, height, t))
 
-    -- next line
-    if t < 400 then
-        vim.defer_fn(function()
-            animation_loop(buf, width, height, t + 1)
+    --next line
+    vim.defer_fn(function()
+        animation_loop(buf, width, height, t + 1)
         end, 16)
     end
-end
 
--- defines commands
-function Animation.setup(width, height)
-    local window = nil
+    -- defines commands
+    function Animation.setup(width, height)
+        local window = nil
 
-    -- open animation window
-    vim.api.nvim_create_user_command('SexAnimate', function ()
-        -- create buffer
-        local buf = vim.api.nvim_create_buf(false, true)
+        -- open animation window
+        vim.api.nvim_create_user_command('SexAnimate', function ()
+            -- create buffer
+            local buf = vim.api.nvim_create_buf(false, true)
 
-        -- create window
-        window = create_window(buf, width, height)
+            -- create window
+            window = create_window(buf, width, height)
 
-        -- start animation loop
-        local t = 0
-        animation_loop(buf, width, height, t)
-    end, {})
+            -- start animation loop
+            local t = 0
+            animation_loop(buf, width, height, t)
+        end, {})
 
-    -- close animation window
-    vim.api.nvim_create_user_command('SexAnimateClose', function ()
-        if window~=nil then
-            vim.api.nvim_win_close(window, true)
-        end
-    end, {})
-end
+        -- close animation window
+        vim.api.nvim_create_user_command('SexAnimateClose', function ()
+            if window~=nil then
+                vim.api.nvim_win_close(window, true)
+            end
+        end, {})
+    end
 
-return Animation
+    return Animation

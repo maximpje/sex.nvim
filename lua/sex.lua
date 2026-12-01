@@ -12,7 +12,7 @@ function M.setup(args)
     animation.setup(70, 30)
 
     vim.api.nvim_create_user_command('SexVersion', function ()
-        print('sex.nvim   version: 0.0    commit: animation testing 67')
+        print('sex.nvim   version: 0.0    commit: animation testing 1488')
     end, {})
 
     vim.api.nvim_create_user_command('SexUpdate', function ()
